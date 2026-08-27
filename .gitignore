@@ -1,0 +1,69 @@
+# ==========================================
+# Archivos de Entorno y Claves Secretas (¡CRÍTICO!)
+# ==========================================
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# ==========================================
+# Python & Entornos Virtuales
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+
+# ==========================================
+# Bases de Datos Locales y Temporales
+# ==========================================
+# Ignora bases de datos SQLite locales creadas durante pruebas
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# ==========================================
+# Desarrollo con ESP32 / Arduino / PlatformIO
+# ==========================================
+.pio/
+.pioenvs/
+.piolibdeps/
+*.bin
+*.elf
+*.hex
+*.o
+
+# Archivos de configuración local de Arduino IDE / ESP32
+build/
+*.uf2
+
+# ==========================================
+# Editores de Código e IDEs
+# ==========================================
+# VS Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+
+# PyCharm / JetBrains
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# Mac & Windows system files
+.DS_Store
+Thumbs.db
+desktop.ini
