@@ -16,7 +16,7 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # --- Configuración de Base de Datos ---
-DB_DIR = BASE_DIR / "database"
+DB_DIR = BASE_DIR / "db"
 DB_PATH = DB_DIR / "sistema_acceso.db"
 SCHEMA_PATH = DB_DIR / "schema.sql"
 SEEDS_PATH = DB_DIR / "seeds.sql"

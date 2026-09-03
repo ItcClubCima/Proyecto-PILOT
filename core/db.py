@@ -11,6 +11,13 @@ def get_connection() -> sqlite3.Connection:
     return conn
 
 
+def _db_esta_vacia(conn: sqlite3.Connection) -> bool:
+    """Revisa si ya hay estudiantes registrados, para no volver a insertar
+    los datos de seeds.sql cada vez que arranca la aplicación."""
+    cur = conn.execute("SELECT COUNT(*) FROM estudiantes")
+    return cur.fetchone()[0] == 0
+
+
 def init_db(load_seeds: bool = True) -> None:
     """Crea las tablas del proyecto si no existen ejecutando schema.sql y
     opcionalmente carga los datos iniciales de prueba (seeds.sql).
@@ -26,3 +33,12 @@ def init_db(load_seeds: bool = True) -> None:
         with open(SCHEMA_PATH, "r", encoding="utf-8") as f:
             conn.executescript(f.read())
         print("-> Tablas inicializadas correctamente desde schema.sql.")
+
+    # 2. Cargar datos de prueba (solo si la BD está vacía)
+    if load_seeds and SEEDS_PATH.exists() and _db_esta_vacia(conn):
+        with open(SEEDS_PATH, "r", encoding="utf-8") as f:
+            conn.executescript(f.read())
+        print("-> Datos de prueba cargados desde seeds.sql.")
+
+    conn.commit()
+    conn.close()

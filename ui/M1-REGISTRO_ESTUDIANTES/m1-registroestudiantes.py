@@ -1,135 +1,151 @@
-from datetime import datetime
+import sys
+from pathlib import Path
 
-class Estudiantes: 
-    def __init__(self, id_estudiante, num_control, nombre, carrera, estatus="activo"):
-        self.id = id_estudiante
-        self.num_control = num_control
-        self.nombre = nombre
-        self.carrera = carrera
-        self.estatus = estatus
-        self.fecha_registro = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
-    def a_diccionario(self):
-        return {
-            "id": self.id,
-            "Num Control": self.num_control,
-            "Nombre": self.nombre,
-            "Carrera": self.carrera,
-            "Estatus": self.estatus,
-            "Fecha Registro": self.fecha_registro
-        }
-
-
-class Docente:
-    def __init__(self, id_docente, rfc, nombre, departamento, estatus="activo"):
-        self.id = id_docente
-        self.rfc = rfc
-        self.nombre = nombre
-        self.departamento = departamento
-        self.estatus = estatus
-        self.fecha_registro = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
-    def a_diccionario(self):
-        return {
-            "id": self.id,
-            "RFC": self.rfc,
-            "Nombre": self.nombre,
-            "Departamento": self.departamento,
-            "Estatus": self.estatus,
-            "Fecha Registro": self.fecha_registro
-        }
-
+from core.db import get_connection
 
 # --- MÓDULOS DE GESTIÓN ---
 
 class Gestion_Docentes:
-    def __init__(self):
-        self.docentes = []
-        self.contador_id = 1
+    """Antes esto guardaba todo en una lista en memoria (self.docentes).
+    Ahora cada método habla directo con la base de datos (tabla 'docentes')."""
 
     def registro_docente(self, rfc, nombre, departamento):
         rfc_format = rfc.upper()
-        for doc in self.docentes:
-            if doc.rfc == rfc_format:
+        conn = get_connection()
+        try:
+            existente = conn.execute(
+                "SELECT id FROM docentes WHERE RFC = ?", (rfc_format,)
+            ).fetchone()
+            if existente:
                 print(f"\n[!] Error: El RFC '{rfc_format}' ya está registrado.")
                 return False
 
-        nuevo_id = self.contador_id
-        nuevo_docente = Docente(nuevo_id, rfc_format, nombre, departamento)
-        self.docentes.append(nuevo_docente)
-        self.contador_id += 1
-
-        print(f"\n[✓] Docente '{nombre}' registrado con éxito (ID: {nuevo_id}).")
-        return True
+            conn.execute(
+                "INSERT INTO docentes (RFC, nombre, departamento) VALUES (?, ?, ?)",
+                (rfc_format, nombre, departamento),
+            )
+            conn.commit()
+            print(f"\n[✓] Docente '{nombre}' registrado con éxito.")
+            return True
+        finally:
+            conn.close()
 
     def lista_docentes(self):
-        if not self.docentes:
+        conn = get_connection()
+        try:
+            docentes = conn.execute(
+                "SELECT id, RFC, nombre, departamento, estatus, fecha_registro FROM docentes"
+            ).fetchall()
+        finally:
+            conn.close()
+
+        if not docentes:
             print("\n[i] No hay docentes registrados.")
             return
 
-        print("\n" + "="*95)
+        print("\n" + "=" * 95)
         print(f"{'ID':<5} | {'RFC':<15} | {'Nombre Completo':<25} | {'Departamento':<20} | {'Estatus':<10} | {'Fecha Registro'}")
-        print("="*95)
-        for doc in self.docentes:
-            print(f"{doc.id:<5} | {doc.rfc:<15} | {doc.nombre:<25} | {doc.departamento:<20} | {doc.estatus:<10} | {doc.fecha_registro}")
-        print("="*95)
+        print("=" * 95)
+        for doc in docentes:
+            print(f"{doc['id']:<5} | {doc['RFC']:<15} | {doc['nombre']:<25} | {(doc['departamento'] or ''):<20} | {doc['estatus']:<10} | {doc['fecha_registro']}")
+        print("=" * 95)
 
     def cambiar_estatus(self, identificador, nuevo_estatus):
-        for doc in self.docentes:
-            if str(doc.id) == str(identificador) or doc.rfc == str(identificador).upper():
-                doc.estatus = nuevo_estatus.lower()
-                print(f"\n[✓] Estatus de '{doc.nombre}' actualizado a '{nuevo_estatus}'.")
-                return True
-        print(f"\n[!] Error: Docente '{identificador}' no encontrado.")
-        return False
+        conn = get_connection()
+        try:
+            docente = conn.execute(
+                "SELECT id, nombre FROM docentes WHERE id = ? OR RFC = ?",
+                (identificador, str(identificador).upper()),
+            ).fetchone()
+
+            if not docente:
+                print(f"\n[!] Error: Docente '{identificador}' no encontrado.")
+                return False
+
+            conn.execute(
+                "UPDATE docentes SET estatus = ? WHERE id = ?",
+                (nuevo_estatus.lower(), docente["id"]),
+            )
+            conn.commit()
+            print(f"\n[✓] Estatus de '{docente['nombre']}' actualizado a '{nuevo_estatus}'.")
+            return True
+        finally:
+            conn.close()
 
 
 class Gestion_Estudiantes:
-    def __init__(self):
-        self.estudiantes = []
-        self.contador_id = 1
+    """Igual que Gestion_Docentes: ya no usa self.estudiantes en memoria,
+    todo se lee/escribe directo en la tabla 'estudiantes'."""
 
     def registro_estudiante(self, num_control, nombre, carrera):
-        for est in self.estudiantes:
-            if est.num_control == num_control:
+        conn = get_connection()
+        try:
+            existente = conn.execute(
+                "SELECT id FROM estudiantes WHERE num_control = ?", (num_control,)
+            ).fetchone()
+            if existente:
                 print(f"\n[!] Error: El N° de Control '{num_control}' ya está registrado.")
                 return False
 
-        nuevo_id = self.contador_id
-        nuevo_estudiante = Estudiantes(nuevo_id, num_control, nombre, carrera)
-        self.estudiantes.append(nuevo_estudiante)
-        self.contador_id += 1
-
-        print(f"\n[✓] Estudiante '{nombre}' registrado con éxito (ID: {nuevo_id}).")
-        return True
+            conn.execute(
+                "INSERT INTO estudiantes (num_control, nombre, carrera) VALUES (?, ?, ?)",
+                (num_control, nombre, carrera),
+            )
+            conn.commit()
+            print(f"\n[✓] Estudiante '{nombre}' registrado con éxito.")
+            return True
+        finally:
+            conn.close()
 
     def lista_estudiantes(self):
-        if not self.estudiantes:
+        conn = get_connection()
+        try:
+            estudiantes = conn.execute(
+                "SELECT id, num_control, nombre, carrera, estatus, fecha_registro FROM estudiantes"
+            ).fetchall()
+        finally:
+            conn.close()
+
+        if not estudiantes:
             print("\n[i] No hay estudiantes registrados en el sistema.")
             return
 
-        print("\n" + "="*95)
+        print("\n" + "=" * 95)
         print(f"{'ID':<5} | {'N° Control':<12} | {'Nombre Completo':<25} | {'Carrera':<20} | {'Estatus':<8} | {'Fecha Registro'}")
-        print("="*95)
-        for est in self.estudiantes:
-            print(f"{est.id:<5} | {est.num_control:<12} | {est.nombre:<25} | {est.carrera:<20} | {est.estatus:<8} | {est.fecha_registro}")
-        print("="*95)
+        print("=" * 95)
+        for est in estudiantes:
+            print(f"{est['id']:<5} | {est['num_control']:<12} | {est['nombre']:<25} | {(est['carrera'] or ''):<20} | {est['estatus']:<8} | {est['fecha_registro']}")
+        print("=" * 95)
 
     def cambiar_estatus(self, identificador, nuevo_estatus):
-        for est in self.estudiantes:
-            if str(est.id) == str(identificador) or est.num_control == str(identificador):
-                estatus_validos = ["activo", "inactivo", "eliminado"]
-                nuevo_estatus_lower = nuevo_estatus.lower()
-                if nuevo_estatus_lower not in estatus_validos:
-                    print(f"\n[!] Error: Estatus no válido. Opciones permitidas: {', '.join(estatus_validos)}")
-                    return False
-                
-                est.estatus = nuevo_estatus_lower
-                print(f"\n[✓] Estatus de '{est.nombre}' actualizado a '{nuevo_estatus_lower}'.")
-                return True
+        estatus_validos = ["activo", "inactivo", "eliminado"]
+        nuevo_estatus_lower = nuevo_estatus.lower()
+        if nuevo_estatus_lower not in estatus_validos:
+            print(f"\n[!] Error: Estatus no válido. Opciones permitidas: {', '.join(estatus_validos)}")
+            return False
 
-        print(f"\n[!] Error: No se encontró ningún estudiante con ID o N° Control '{identificador}'.")
-        return False
+        conn = get_connection()
+        try:
+            estudiante = conn.execute(
+                "SELECT id, nombre FROM estudiantes WHERE id = ? OR num_control = ?",
+                (identificador, str(identificador)),
+            ).fetchone()
+
+            if not estudiante:
+                print(f"\n[!] Error: No se encontró ningún estudiante con ID o N° Control '{identificador}'.")
+                return False
+
+            conn.execute(
+                "UPDATE estudiantes SET estatus = ? WHERE id = ?",
+                (nuevo_estatus_lower, estudiante["id"]),
+            )
+            conn.commit()
+            print(f"\n[✓] Estatus de '{estudiante['nombre']}' actualizado a '{nuevo_estatus_lower}'.")
+            return True
+        finally:
+            conn.close()
 
 
 # --- INTERFAZ DE CONSOLA ---
@@ -141,7 +157,7 @@ def menu_estudiantes(gestor_est):
         print("2. Ver lista de estudiantes")
         print("3. Cambiar estatus (Activo/Inactivo/Eliminado)")
         print("4. Volver al menú principal")
-        
+
         opc = input("Opción (1-4): ").strip()
         if opc == "1":
             nc = input("N° de Control: ").strip()
@@ -173,7 +189,7 @@ def menu_docentes(gestor_doc):
         print("2. Ver lista de docentes")
         print("3. Cambiar estatus (Activo/Inactivo/Eliminado)")
         print("4. Volver al menú principal")
-        
+
         opc = input("Opción (1-4): ").strip()
         if opc == "1":
             rfc = input("RFC: ").strip()
@@ -207,7 +223,7 @@ def menu_principal():
         print("1. Gestión de Estudiantes")
         print("2. Gestión de Docentes")
         print("3. Salir")
-        
+
         opcion = input("Seleccione un módulo (1-3): ").strip()
 
         if opcion == "1":
