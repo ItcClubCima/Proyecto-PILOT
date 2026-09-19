@@ -21,6 +21,7 @@ from core.estudiantes import Gestion_Estudiantes
 from core.docentes import Gestion_Docentes
 from core.historial import Gestion_Historial
 from core.config import NOMBRE_APP
+from ui.m3_seguridad.m3_seguridad import TabUsuarios
 
 
 # --- Widget reutilizable: formulario simple de 3 campos + botón ---
@@ -351,9 +352,10 @@ class TabHistorial(QWidget):
 # --- Ventana principal ---
 
 class MainWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, sesion):
+        # La sesión es obligatoria: la ventana principal no se puede abrir sin login (M3)
         super().__init__()
-        self.setWindowTitle(NOMBRE_APP)
+        self.setWindowTitle(f"{NOMBRE_APP} — {sesion['usuario']} ({sesion['rol']})")
         self.resize(900, 600)
 
         contenedor = QWidget()
@@ -365,6 +367,8 @@ class MainWindow(QMainWindow):
         pestañas.addTab(TabEstudiantes(), "Estudiantes")
         pestañas.addTab(TabDocentes(), "Docentes")
         pestañas.addTab(TabHistorial(), "Historial")
+        if sesion["rol"] == "SUPERADMIN":
+            pestañas.addTab(TabUsuarios(sesion), "Usuarios")
 
         layout.addWidget(pestañas)
 
