@@ -1,20 +1,28 @@
 """
 main.py
 
-Punto de entrada del proyecto. Por ahora solo inicializa la base de
-datos (crea las tablas si no existen y carga los datos de prueba de
-seeds.sql la primera vez). Más adelante aquí se lanzará la interfaz
-gráfica o el menú principal.
+Punto de entrada del proyecto. Inicializa la base de datos y abre
+directamente la ventana principal
 """
 
+import sys
+from PySide6.QtWidgets import QApplication
+
 from core.db import init_db
-from core.config import NOMBRE_APP
+from core.theme import generar_qss
+from ui.APP.main_window import MainWindow
 
 
 def main():
-    print(f"=== {NOMBRE_APP} ===")
     init_db()
-    print("-> Backend listo.")
+
+    app = QApplication(sys.argv)
+    app.setStyleSheet(generar_qss())
+
+    ventana = MainWindow()
+    ventana.show()
+
+    sys.exit(app.exec())
 
 
 if __name__ == "__main__":

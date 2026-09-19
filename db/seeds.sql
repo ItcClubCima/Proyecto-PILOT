@@ -11,18 +11,18 @@ VALUES
 -- 2. Estudiantes de Prueba (M1: Estudiantes) 
 INSERT INTO estudiantes (id, num_control, nombre, carrera, estatus)
 VALUES
-(1, '22390101', 'Juan Pablo Martinez Cruz', 'Ing. en Sistemas Computacionales', 'ACTIVO'),
-(2, '22390102', 'Maria Fernanda Gomez Rios', 'Ing. en Sistemas Computacionales', 'ACTIVO'),
-(3, '22390205', 'Carlos Eduardo Lopez Silva', 'Ing. Mechatronica', 'ACTIVO'),
-(4, '21390310', 'Ana Sofia Hernandez Ruiz', 'Ing. Industrial', 'ACTIVO'),
-(5, '20390099', 'Roberto Sanchez Peralta', 'Ing. en Sistemas Computacionales', 'INACTIVO');
+(1, '22390101', 'Juan Pablo Martinez Cruz', 'Ing. en Sistemas Computacionales', 'activo'),
+(2, '22390102', 'Maria Fernanda Gomez Rios', 'Ing. en Sistemas Computacionales', 'activo'),
+(3, '22390205', 'Carlos Eduardo Lopez Silva', 'Ing. Mechatronica', 'activo'),
+(4, '21390310', 'Ana Sofia Hernandez Ruiz', 'Ing. Industrial', 'activo'),
+(5, '20390099', 'Roberto Sanchez Peralta', 'Ing. en Sistemas Computacionales', 'inactivo');
 
 
 -- 3. Docentes de Prueba (M1: Docentes)
 INSERT INTO docentes (id, RFC, nombre, departamento, estatus)
 VALUES
-(1, 'DOC-102030', 'Ing. Roberto Gomez Bolaños', 'Sistemas y Computación', 'ACTIVO'),
-(2, 'DOC-405060', 'Dra. Patricia Morales Hernandez', 'Ciencias Básicas', 'ACTIVO');
+(1, 'DOC-102030', 'Ing. Roberto Gomez Bolaños', 'Sistemas y Computación', 'activo'),
+(2, 'DOC-405060', 'Dra. Patricia Morales Hernandez', 'Ciencias Básicas', 'activo');
 
 
 -- 4. Credenciales RFID (M1: Credenciales) -

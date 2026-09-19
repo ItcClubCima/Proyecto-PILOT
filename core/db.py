@@ -1,6 +1,14 @@
 import sqlite3
 from core.config import DB_PATH, SCHEMA_PATH, SEEDS_PATH
 
+# Tablas que seeds.sql llena. Si CUALQUIERA de ellas ya tiene datos,
+# no se vuelve a correr seeds.sql completo (evita choques de UNIQUE
+# si alguna quedó vacía pero otras no).
+_TABLAS_CON_SEEDS = [
+    "estudiantes", "docentes", "historial_accesos",
+    "usuarios_admin", "credenciales",
+]
+
 
 def get_connection() -> sqlite3.Connection:
     """Devuelve una conexión lista para usar, con foreign keys activadas
@@ -11,11 +19,19 @@ def get_connection() -> sqlite3.Connection:
     return conn
 
 
-def _db_esta_vacia(conn: sqlite3.Connection) -> bool:
-    """Revisa si ya hay estudiantes registrados, para no volver a insertar
-    los datos de seeds.sql cada vez que arranca la aplicación."""
-    cur = conn.execute("SELECT COUNT(*) FROM estudiantes")
-    return cur.fetchone()[0] == 0
+def _necesita_seeds(conn: sqlite3.Connection) -> bool:
+    """Solo carga seeds.sql si TODAS las tablas relevantes están vacías.
+    Si alguna ya tiene datos (aunque otra esté vacía), se omite la carga
+    para no intentar volver a insertar filas que ya existen."""
+    for tabla in _TABLAS_CON_SEEDS:
+        try:
+            cur = conn.execute(f"SELECT COUNT(*) FROM {tabla}")
+            if cur.fetchone()[0] > 0:
+                return False
+        except sqlite3.OperationalError:
+            # La tabla todavía no existe (primera vez): sí hace falta sembrar.
+            return True
+    return True
 
 
 def init_db(load_seeds: bool = True) -> None:
@@ -34,11 +50,17 @@ def init_db(load_seeds: bool = True) -> None:
             conn.executescript(f.read())
         print("-> Tablas inicializadas correctamente desde schema.sql.")
 
-    # 2. Cargar datos de prueba (solo si la BD está vacía)
-    if load_seeds and SEEDS_PATH.exists() and _db_esta_vacia(conn):
+    # 2. Cargar datos de prueba (solo si ninguna tabla relevante tiene datos)
+    if load_seeds and SEEDS_PATH.exists() and _necesita_seeds(conn):
         with open(SEEDS_PATH, "r", encoding="utf-8") as f:
-            conn.executescript(f.read())
-        print("-> Datos de prueba cargados desde seeds.sql.")
+            try:
+                conn.executescript(f.read())
+                print("-> Datos de prueba cargados desde seeds.sql.")
+            except sqlite3.IntegrityError as e:
+                # Red de seguridad: si aun así hay choque de datos,
+                # se avisa en vez de tumbar la aplicación.
+                print(f"-> Aviso: no se cargaron los datos de prueba ({e}).")
+                conn.rollback()
 
     conn.commit()
     conn.close()

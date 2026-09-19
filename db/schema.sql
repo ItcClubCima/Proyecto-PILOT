@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS estudiantes (
     num_control VARCHAR(20) UNIQUE NOT NULL,
     nombre VARCHAR(100) NOT NULL,
     carrera VARCHAR(100),
-    estatus VARCHAR(20) DEFAULT 'ACTIVO',
+    estatus VARCHAR(20) DEFAULT 'activo',
     fecha_registro DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS docentes (
     RFC VARCHAR(20) UNIQUE NOT NULL,
     nombre VARCHAR(100) NOT NULL,
     departamento VARCHAR(100),
-    estatus VARCHAR(20) DEFAULT 'ACTIVO',
+    estatus VARCHAR(20) DEFAULT 'activo',
     fecha_registro DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
